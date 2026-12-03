@@ -5,13 +5,13 @@ license: Apache-2.0
 revision: 1
 dependencies:
   - id: wallet-address
-    description: The user's own bech32 payment address on the deployment's network, copied from their wallet, whose payment part is a key, not a script. It pays the ADA, the fee and the collateral, and receives the qADA and the change.
+    description: The user's own bech32 payment address on the deployment's network, copied from their wallet, whose payment part is a key, not a script. It pays the ADA and the fee, posts the collateral, and receives the qADA and the change.
     required_for: [supply_ada]
   - id: payment-key-hash
     description: The 28-byte payment key hash of the user's address, in hex, decoded from the address or shown by the wallet. It is the transaction's required signer.
     required_for: [supply_ada]
   - id: market-state
-    description: The ADA market's current state, read from a chain indexer or explorer right before preparing — one current action UTxO at the action validator address, the current market state UTxO, and the exchange pair in that market state UTxO's datum.
+    description: The ADA market's current state, read from a chain indexer or explorer right before preparing — one current action UTxO holding the action token, the current UTxO holding the market state token, and the exchange pair in that market state UTxO's datum. The action token, the market state token and the addresses holding them are per deployment; read them from the Deployment section of the protocol's README (https://github.com/open-tx3/liqwid-protocols/tree/v0.1.1/liqwid-v2), or ask the user for them or for the two UTxO references.
     required_for: [supply_ada]
 ---
 # Supply ADA to the Liqwid V2 ADA market
@@ -105,17 +105,29 @@ user for them, and never replace them.
 
 #### Market references
 
-Read these right before preparing (dependency `market-state`). Every batch
-spends the action UTxOs and the market state UTxO and replaces them, so
-values read earlier may already be spent.
+Read these right before preparing (dependency `market-state`). Every supply
+spends the action UTxO it uses and recreates it, and every batch spends the
+action UTxOs and the market state UTxO and replaces them, so values read
+earlier may already be spent.
 
 - `action_utxo`: one current UTxO at the `ActionScript` address that holds
   the market's action token, as `txhash#index`. Any one of them works.
 - `market_state_utxo`: the current UTxO holding the ADA market's state
   token, as `txhash#index`.
 
-The protocol's README lists, for each deployment, the action token and the
-market state token that identify these UTxOs.
+The action token and the market state token identify these UTxOs. They
+differ per deployment and are not among the values the deployment supplies,
+so obtain them, in this order:
+
+1. Read them from the Deployment section of the protocol's README, which
+   ships with the protocol and is also at
+   https://github.com/open-tx3/liqwid-protocols/tree/v0.1.1/liqwid-v2. That section also gives the `ActionScript` address and the
+   address holding the market state token, for an indexer that searches by
+   address. Use the row for the deployment the consumer names.
+2. When you cannot read the README, ask the user for the two tokens, or for
+   the current `action_utxo` and `market_state_utxo` references.
+3. When neither works, say the `market-state` sentence under External
+   dependencies and stop.
 
 #### Exchange pair
 
@@ -152,8 +164,10 @@ amount for the same deposit, stop and read the market state again.
   address inspector can show it."
 - `market-state`: read from a chain indexer or explorer for the deployment's
   network: the UTxOs at the `ActionScript` address holding the action token,
-  and the UTxO holding the market state token with its datum. When it cannot
-  be read, say: "I can't read the ADA market's current state, so I can't
+  and the UTxO holding the market state token with its datum. Take the two
+  tokens, and the addresses that hold them, from the Deployment section of
+  the protocol's README, or from the user, as Market references describes.
+  When the state cannot be read, say: "I can't read the ADA market's current state, so I can't
   prepare this supply. Without the current action and market state UTxOs and
   the exchange pair, the transaction would fail or mint you the wrong amount
   of qADA."
@@ -174,8 +188,9 @@ Tell the user what the summary shows:
 
 The summary shows what these bytes would do if signed and submitted now. It
 does not prove that the scripts accept them, nor that the action and market
-state UTxOs are still unspent when the user signs: a batch spends them, and
-the transaction then fails, so read the market state again and rebuild. The
+state UTxOs are still unspent when the user signs: another supply or a batch
+can spend them, and the transaction then fails, so read the market state
+again and rebuild. The
 validity window closes 300 slots after the chain tip at preparation; past
 it, rebuild.
 
@@ -194,8 +209,8 @@ minted until the user signs and submits in their wallet.
 - Do not say the supply is complete, signed or submitted; you prepared an
   unsigned transaction.
 - Do not choose a network silently. When the network is unclear, ask.
-- Do not take the exchange pair from another UTxO, a cache, an API or an
-  earlier read, and do not swap its two elements.
+- Do not take the exchange pair from another UTxO, a cache, Liqwid's own
+  API or app, or an earlier read, and do not swap its two elements.
 - Do not compute the qADA with floating point or round it up.
 - Do not ask the user for the deployment's values, and do not replace them.
 - Do not use this protocol to withdraw, borrow, or supply anything but ADA.
