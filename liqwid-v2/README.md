@@ -16,7 +16,7 @@ public supply builder
 `liqwid.transactions.supply` at `https://v2.api.preview.liqwid.dev/graphql`)
 and the deployed scripts, which the transaction this interface builds passes
 on preview.
-Tagged release source: [`v0.1.0`](https://github.com/open-tx3/liqwid-protocols/tree/v0.1.0/liqwid-v2)
+Tagged release source: [`v0.1.1`](https://github.com/open-tx3/liqwid-protocols/tree/v0.1.1/liqwid-v2)
 (the tag is created when the version is published).
 
 ## Operation
@@ -31,6 +31,10 @@ collateral. Both scripts are PlutusV2 and take the unit redeemer
 policy is attached inline (`qada_script`): the transaction resolver cannot read
 a reference script's language, and only an inline PlutusV2 script gives the
 script data hash the PlutusV2 language view the ledger requires.
+
+`supply_ada` is the protocol's documented operation:
+[`invoke-args/supply_ada.json`](invoke-args/supply_ada.json) is the argument
+shape used on preview.
 
 ## Deployment (`preview` profile)
 
@@ -112,7 +116,7 @@ side.
 ## Use it
 
 ```bash
-trix use open-tx3/liqwid-v2:0.1.0
+trix use open-tx3/liqwid-v2:0.1.1
 ```
 
 | Language | Package | Generate the client |
@@ -130,8 +134,8 @@ To build the unsigned transaction from this directory:
 trix invoke --profile preview --skip-submit --args-json-path invoke-args/supply_ada.json
 ```
 
-The protocol guide, Fluent tools and Skill for this version are linked here
-when they are published.
+The consumption skill for AI assistants, [`SKILL.md`](SKILL.md), ships in the
+published artifact as its skill layer.
 
 ## Checks
 
